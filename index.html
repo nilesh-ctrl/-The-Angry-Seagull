@@ -1,0 +1,1065 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#1a6b9e">
+<title>The Angry Seagull 🐟</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@700;900&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  :root {
+    --sky: #87CEEB;
+    --ocean: #1a6b9e;
+    --sand: #f5deb3;
+    --yellow: #FFD700;
+    --red: #e63946;
+    --white: #ffffff;
+    --dark: #1a1a2e;
+  }
+
+  html, body {
+    width: 100%; height: 100%;
+    overflow: hidden;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    font-family: 'Fredoka One', cursive;
+  }
+
+  #gameCanvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(180deg, #87CEEB 0%, #b0e0ff 60%, #1a6b9e 100%);
+  }
+
+  /* ── Screens ── */
+  .screen {
+    position: fixed; inset: 0;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    text-align: center; padding: 20px;
+    transition: opacity .4s ease;
+    z-index: 10;
+  }
+  .screen.hidden { opacity: 0; pointer-events: none; }
+
+  /* ── Start Screen ── */
+  #startScreen {
+    background: linear-gradient(160deg, #0f4c75 0%, #1a6b9e 50%, #1b9aaa 100%);
+  }
+  .shop-name {
+    font-family: 'Fredoka One', cursive;
+    font-size: clamp(2.4rem, 9vw, 4rem);
+    color: #FFD700;
+    text-shadow: 3px 3px 0 #b8860b, 0 0 30px rgba(255,215,0,.5);
+    line-height: 1.1;
+    margin-bottom: 4px;
+  }
+  .shop-tagline {
+    font-family: 'Nunito', sans-serif;
+    font-size: clamp(.9rem, 3.5vw, 1.2rem);
+    color: rgba(255,255,255,.85);
+    margin-bottom: 24px;
+    letter-spacing: .5px;
+  }
+  .seagull-hero {
+    font-size: clamp(5rem, 22vw, 9rem);
+    animation: float 2.5s ease-in-out infinite;
+    margin: 8px 0;
+    filter: drop-shadow(0 8px 20px rgba(0,0,0,.3));
+  }
+  @keyframes float {
+    0%,100% { transform: translateY(0) rotate(-3deg); }
+    50% { transform: translateY(-14px) rotate(3deg); }
+  }
+  .game-desc {
+    font-family: 'Nunito', sans-serif;
+    font-size: clamp(.85rem, 3.2vw, 1.1rem);
+    color: rgba(255,255,255,.9);
+    background: rgba(255,255,255,.12);
+    border: 1px solid rgba(255,255,255,.2);
+    border-radius: 16px;
+    padding: 14px 20px;
+    margin: 14px 0 26px;
+    max-width: 360px;
+    line-height: 1.6;
+  }
+  .btn-start {
+    background: linear-gradient(135deg, #FFD700, #ff9500);
+    color: #1a1a2e;
+    border: none;
+    border-radius: 50px;
+    padding: 18px 50px;
+    font-family: 'Fredoka One', cursive;
+    font-size: clamp(1.3rem, 5vw, 1.7rem);
+    cursor: pointer;
+    box-shadow: 0 6px 0 #b8860b, 0 10px 30px rgba(255,165,0,.4);
+    transition: transform .1s, box-shadow .1s;
+    letter-spacing: .5px;
+  }
+  .btn-start:active { transform: translateY(4px); box-shadow: 0 2px 0 #b8860b; }
+  .high-score-label {
+    font-family: 'Nunito', sans-serif;
+    color: rgba(255,255,255,.7);
+    font-size: clamp(.75rem, 3vw, .95rem);
+    margin-top: 18px;
+  }
+
+  /* ── HUD ── */
+  #hud {
+    position: fixed; top: 0; left: 0; right: 0;
+    display: flex; justify-content: space-between; align-items: center;
+    padding: env(safe-area-inset-top, 10px) 16px 10px;
+    padding-top: max(env(safe-area-inset-top), 10px);
+    background: linear-gradient(180deg, rgba(15,76,117,.85) 0%, transparent 100%);
+    z-index: 5; pointer-events: none;
+  }
+  .hud-block { display: flex; flex-direction: column; align-items: center; }
+  .hud-label {
+    font-family: 'Nunito', sans-serif;
+    font-size: clamp(.6rem, 2.5vw, .75rem);
+    color: rgba(255,255,255,.7);
+    text-transform: uppercase; letter-spacing: 1px;
+  }
+  .hud-value {
+    font-size: clamp(1.3rem, 5.5vw, 1.8rem);
+    color: #FFD700;
+    text-shadow: 1px 1px 0 rgba(0,0,0,.5);
+    line-height: 1;
+  }
+  .lives-row { display: flex; gap: 4px; font-size: clamp(1rem, 4vw, 1.4rem); }
+
+  /* ── Game Over Screen ── */
+  #gameOverScreen {
+    background: linear-gradient(160deg, #1a1a2e 0%, #16213e 60%, #0f3460 100%);
+  }
+  .go-title {
+    font-size: clamp(2rem, 8vw, 3rem);
+    color: #e63946;
+    text-shadow: 2px 2px 0 #7a0010;
+    margin-bottom: 6px;
+  }
+  .go-emoji { font-size: clamp(3rem, 14vw, 5.5rem); margin: 8px 0; animation: shake .5s ease; }
+  @keyframes shake {
+    0%,100%{transform:rotate(0)} 25%{transform:rotate(-8deg)} 75%{transform:rotate(8deg)}
+  }
+  .score-card {
+    background: rgba(255,255,255,.07);
+    border: 1px solid rgba(255,255,255,.15);
+    border-radius: 20px;
+    padding: 20px 36px;
+    margin: 14px 0;
+    min-width: 240px;
+  }
+  .score-card .label {
+    font-family: 'Nunito', sans-serif;
+    font-size: clamp(.75rem, 3vw, .9rem);
+    color: rgba(255,255,255,.6);
+    text-transform: uppercase; letter-spacing: 1px;
+  }
+  .score-card .big { font-size: clamp(2.8rem, 11vw, 4rem); color: #FFD700; line-height: 1.1; }
+  .new-record {
+    color: #00ffaa; font-size: clamp(.9rem, 3.5vw, 1.1rem);
+    font-family: 'Nunito', sans-serif; margin-top: 4px;
+    animation: pulse 1s ease infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.5} }
+  .btn-play-again {
+    background: linear-gradient(135deg, #e63946, #c1121f);
+    color: white; border: none; border-radius: 50px;
+    padding: 16px 44px;
+    font-family: 'Fredoka One', cursive;
+    font-size: clamp(1.2rem, 4.5vw, 1.5rem);
+    cursor: pointer;
+    box-shadow: 0 5px 0 #7a0010, 0 8px 25px rgba(230,57,70,.4);
+    transition: transform .1s, box-shadow .1s;
+    margin-top: 8px;
+  }
+  .btn-play-again:active { transform: translateY(3px); box-shadow: 0 2px 0 #7a0010; }
+  .best-label {
+    font-family: 'Nunito', sans-serif;
+    color: rgba(255,255,255,.5);
+    font-size: clamp(.7rem, 2.8vw, .85rem);
+    margin-top: 14px;
+  }
+
+  /* ── Tap splash ── */
+  .splash {
+    position: fixed; pointer-events: none; z-index: 20;
+    font-size: 1.8rem; font-family: 'Fredoka One', cursive;
+    color: #FFD700; text-shadow: 1px 1px 0 #000;
+    animation: splashUp .7s ease forwards;
+    white-space: nowrap;
+  }
+  @keyframes splashUp {
+    0%   { opacity: 1; transform: translateY(0) scale(1); }
+    100% { opacity: 0; transform: translateY(-60px) scale(1.4); }
+  }
+
+  /* ── Wave decoration ── */
+  .wave-bar {
+    position: fixed; bottom: 0; left: 0; right: 0;
+    height: 70px; z-index: 2; pointer-events: none;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 70'%3E%3Cpath fill='%231a6b9e' d='M0,40 C360,70 720,10 1080,40 C1260,55 1380,50 1440,45 L1440,70 L0,70Z'/%3E%3C/svg%3E") no-repeat bottom / cover;
+    opacity: .7;
+  }
+</style>
+</head>
+<body>
+
+<canvas id="gameCanvas"></canvas>
+<div class="wave-bar"></div>
+
+<!-- HUD -->
+<div id="hud" class="hidden">
+  <div class="hud-block">
+    <span class="hud-label">Score</span>
+    <span class="hud-value" id="scoreDisplay">0</span>
+  </div>
+  <div class="hud-block">
+    <span class="hud-label">Lives</span>
+    <div class="lives-row" id="livesDisplay"></div>
+  </div>
+  <div class="hud-block">
+    <span class="hud-label">Wave</span>
+    <span class="hud-value" id="waveDisplay">1</span>
+  </div>
+</div>
+
+<!-- Start Screen -->
+<div class="screen" id="startScreen">
+  <div class="shop-name">🐟 The Angry Seagull</div>
+  <div class="shop-tagline">Fish &amp; Chips — Freshly Made</div>
+  <div class="seagull-hero">🐦</div>
+  <div class="game-desc">
+    🍟 Tap the seagulls before they<br>steal your chips!<br>
+    Miss 3 and it's game over!
+  </div>
+  <button class="btn-start" id="btnStart">▶ Play Now!</button>
+  <div class="high-score-label" id="startHsLabel"></div>
+</div>
+
+<!-- Game Over Screen -->
+<div class="screen hidden" id="gameOverScreen">
+  <div class="go-title">Oh no!</div>
+  <div class="go-emoji">😱</div>
+  <div class="score-card">
+    <div class="label">Your Score</div>
+    <div class="big" id="finalScore">0</div>
+    <div class="new-record hidden" id="newRecordBadge">🏆 New Best!</div>
+  </div>
+  <button class="btn-play-again" id="btnReplay">🔄 Play Again</button>
+  <div class="best-label" id="goHsLabel"></div>
+</div>
+
+<script>
+// ─────────────────────────────────────────────
+//  CONFIG
+// ─────────────────────────────────────────────
+const CFG = {
+  maxLives: 3,
+  baseSpawnInterval: 1500,
+  minSpawnInterval: 300,
+  spawnDecreasePerWave: 150,
+  waveTime: 10000,
+  baseSpeed: 2.0,
+  speedIncPerWave: 0.5,
+  speedIncPerSec: 0.018,   // continuous speed boost per second
+  maxSpeed: 9.0,
+  maxGulls: 14,
+  hitRadius: 55,
+  tapScoreBase: 10,
+};
+
+// ─────────────────────────────────────────────
+//  STATE
+// ─────────────────────────────────────────────
+let state = 'start';
+let score = 0, lives = 3, wave = 1;
+let seagulls = [], particles = [], clouds = [];
+let spawnTimer = 0, spawnInterval = CFG.baseSpawnInterval;
+let waveTimer = 0, gameTime = 0;
+let lastTime = 0;
+let highScore = parseInt(localStorage.getItem('as_hs') || '0');
+let animId;
+
+// ─────────────────────────────────────────────
+//  CANVAS SETUP
+// ─────────────────────────────────────────────
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+function resize() {
+  canvas.width  = window.innerWidth;
+  canvas.height = window.innerHeight;
+}
+window.addEventListener('resize', resize);
+resize();
+
+// ─────────────────────────────────────────────
+//  CLOUDS
+// ─────────────────────────────────────────────
+function initClouds() {
+  clouds = [];
+  for (let i = 0; i < 6; i++) {
+    clouds.push({
+      x: Math.random() * canvas.width,
+      y: 40 + Math.random() * canvas.height * .3,
+      r: 30 + Math.random() * 40,
+      speed: .15 + Math.random() * .2,
+      alpha: .5 + Math.random() * .4,
+    });
+  }
+}
+
+function updateClouds(dt) {
+  clouds.forEach(c => {
+    c.x += c.speed * dt * .06;
+    if (c.x - c.r > canvas.width) c.x = -c.r;
+  });
+}
+
+function drawClouds() {
+  clouds.forEach(c => {
+    ctx.save();
+    ctx.globalAlpha = c.alpha;
+    ctx.fillStyle = '#fff';
+    ctx.beginPath();
+    ctx.arc(c.x, c.y, c.r, 0, Math.PI*2);
+    ctx.arc(c.x + c.r*.6, c.y - c.r*.2, c.r*.7, 0, Math.PI*2);
+    ctx.arc(c.x - c.r*.6, c.y - c.r*.1, c.r*.6, 0, Math.PI*2);
+    ctx.fill();
+    ctx.restore();
+  });
+}
+
+// ─────────────────────────────────────────────
+//  BACKGROUND
+// ─────────────────────────────────────────────
+function drawBackground() {
+  const W = canvas.width, H = canvas.height;
+
+  // sky gradient
+  const skyGrad = ctx.createLinearGradient(0, 0, 0, H * .7);
+  skyGrad.addColorStop(0, '#5bb8f5');
+  skyGrad.addColorStop(1, '#b8e4ff');
+  ctx.fillStyle = skyGrad;
+  ctx.fillRect(0, 0, W, H);
+
+  drawClouds();
+
+  // ocean
+  const seaGrad = ctx.createLinearGradient(0, H * .68, 0, H);
+  seaGrad.addColorStop(0, '#1a6b9e');
+  seaGrad.addColorStop(1, '#0d3d5e');
+  ctx.fillStyle = seaGrad;
+  ctx.fillRect(0, H * .68, W, H);
+
+  // wave shimmer
+  ctx.save();
+  ctx.globalAlpha = .25;
+  ctx.strokeStyle = '#fff';
+  ctx.lineWidth = 2;
+  for (let i = 0; i < 4; i++) {
+    const y = H * .7 + i * 14 + (Date.now() * .0005) % 14;
+    ctx.beginPath();
+    for (let x = 0; x < W; x += 4) {
+      const wy = y + Math.sin((x * .025) + Date.now() * .002 + i) * 5;
+      x === 0 ? ctx.moveTo(x, wy) : ctx.lineTo(x, wy);
+    }
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // chips plate (target)
+  drawPlate(W / 2, H * .62);
+}
+
+function drawPlate(x, y) {
+  const r = Math.min(canvas.width, canvas.height) * .1;
+  const itemSize = r * 0.85;
+  const gap = r * 0.95;          // generous spacing between items
+  const items = ['🍟', '🐟', '🍟', '🐟'];
+  const totalW = (items.length - 1) * gap;
+
+  ctx.save();
+
+  // wider plate to fit spaced items
+  ctx.globalAlpha = .3;
+  ctx.fillStyle = '#000';
+  ctx.beginPath();
+  ctx.ellipse(x, y + r * .65, r * 1.85, r * .38, 0, 0, Math.PI*2);
+  ctx.fill();
+  ctx.globalAlpha = 1;
+
+  ctx.fillStyle = '#f5deb3';
+  ctx.beginPath();
+  ctx.ellipse(x, y, r * 1.85, r * .52, 0, 0, Math.PI*2);
+  ctx.fill();
+  ctx.strokeStyle = '#c4a97a';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // items evenly spaced
+  ctx.font = `${itemSize}px serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  items.forEach((e, i) => {
+    const cx = x - totalW / 2 + i * gap;
+    const cy = y - r * .05;
+    ctx.fillText(e, cx, cy);
+  });
+
+  ctx.restore();
+}
+
+// ─────────────────────────────────────────────
+//  SEAGULL
+// ─────────────────────────────────────────────
+const EMOJI_SIZE = 52;
+
+function spawnSeagull() {
+  if (seagulls.length >= CFG.maxGulls) return;
+  const W = canvas.width, H = canvas.height;
+  const targetX = W / 2 + (Math.random() - .5) * W * .3;
+  const targetY = H * .62;
+
+  // pick edge
+  const edge = Math.floor(Math.random() * 4);
+  let sx, sy;
+  switch(edge) {
+    case 0: sx = Math.random() * W;           sy = -60;           break;
+    case 1: sx = W + 60;                       sy = Math.random() * H * .6; break;
+    case 2: sx = -60;                          sy = Math.random() * H * .6; break;
+    default: sx = Math.random() * W;           sy = -60;           break;
+  }
+
+  const dx = targetX - sx;
+  const dy = targetY - sy;
+  const dist = Math.sqrt(dx*dx + dy*dy);
+  const timeSecs = gameTime / 1000;
+  const speed = Math.min(
+    CFG.maxSpeed,
+    (CFG.baseSpeed + (wave - 1) * CFG.speedIncPerWave + timeSecs * CFG.speedIncPerSec) * (0.8 + Math.random() * .5)
+  );
+
+  seagulls.push({
+    x: sx, y: sy,
+    vx: (dx / dist) * speed,
+    vy: (dy / dist) * speed,
+    targetX, targetY,
+    size: EMOJI_SIZE,
+    wobble: Math.random() * Math.PI * 2,
+    wobbleSpeed: 2 + Math.random() * 2,
+    hit: false,
+    hitAnim: 0,
+    stolen: false,
+    stolenAnim: 0,
+  });
+}
+
+function updateSeagulls(dt) {
+  const H = canvas.height;
+  seagulls.forEach(g => {
+    if (g.hit) {
+      g.hitAnim += dt * .006;
+      g.y -= dt * .12;
+      g.x += (Math.random() - .5) * 4;
+      return;
+    }
+    if (g.stolen) {
+      g.stolenAnim += dt * .005;
+      return;
+    }
+
+    g.x += g.vx * dt * .06;
+    g.y += g.vy * dt * .06;
+    g.wobble += g.wobbleSpeed * dt * .001;
+
+    // reached target?
+    const dx = g.targetX - g.x, dy = g.targetY - g.y;
+    if (Math.sqrt(dx*dx + dy*dy) < 30) {
+      g.stolen = true;
+      g.stolenAnim = 0;
+      loseLife();
+    }
+  });
+
+  // remove finished
+  seagulls = seagulls.filter(g => {
+    if (g.hit && g.hitAnim > 1.2) return false;
+    if (g.stolen && g.stolenAnim > 1) return false;
+    return true;
+  });
+}
+
+// ─────────────────────────────────────────────
+//  SEAGULL SPRITE (canvas-drawn, matches photo)
+// ─────────────────────────────────────────────
+function drawSeagullSprite(c, s) {
+  const sc = s / 60; // scale factor
+  c.save();
+  c.scale(sc, sc);
+
+  // ── Shadow under bird ──
+  c.save();
+  c.globalAlpha = 0.15;
+  c.fillStyle = '#000';
+  c.beginPath();
+  c.ellipse(0, 38, 28, 7, 0, 0, Math.PI*2);
+  c.fill();
+  c.restore();
+
+  // ── Tail feathers (dark grey tips) ──
+  c.fillStyle = '#5a6068';
+  c.beginPath();
+  c.moveTo(-8, 18);
+  c.lineTo(-22, 32);
+  c.lineTo(-14, 30);
+  c.lineTo(-20, 40);
+  c.lineTo(-10, 35);
+  c.lineTo(-16, 46);
+  c.lineTo(-4, 38);
+  c.lineTo(0, 42);
+  c.lineTo(4, 38);
+  c.lineTo(16, 46);
+  c.lineTo(10, 35);
+  c.lineTo(20, 40);
+  c.lineTo(14, 30);
+  c.lineTo(22, 32);
+  c.lineTo(8, 18);
+  c.closePath();
+  c.fill();
+
+  // ── Wings (dark slate-grey, spread slightly) ──
+  // Left wing
+  c.fillStyle = '#6b7280';
+  c.beginPath();
+  c.moveTo(-5, 0);
+  c.bezierCurveTo(-18, -8, -48, -4, -52, 8);
+  c.bezierCurveTo(-50, 16, -30, 14, -20, 18);
+  c.bezierCurveTo(-10, 20, -6, 16, -5, 12);
+  c.closePath();
+  c.fill();
+  // Wing highlight
+  c.fillStyle = '#9ca3af';
+  c.beginPath();
+  c.moveTo(-6, 2);
+  c.bezierCurveTo(-18, -4, -42, -1, -45, 7);
+  c.bezierCurveTo(-43, 12, -26, 10, -18, 13);
+  c.bezierCurveTo(-10, 15, -7, 11, -6, 7);
+  c.closePath();
+  c.fill();
+  // Wing dark tips
+  c.fillStyle = '#374151';
+  c.beginPath();
+  c.moveTo(-42, 4);
+  c.bezierCurveTo(-50, 2, -54, 8, -52, 12);
+  c.bezierCurveTo(-48, 16, -40, 13, -36, 10);
+  c.closePath();
+  c.fill();
+
+  // Right wing
+  c.fillStyle = '#6b7280';
+  c.beginPath();
+  c.moveTo(5, 0);
+  c.bezierCurveTo(18, -8, 48, -4, 52, 8);
+  c.bezierCurveTo(50, 16, 30, 14, 20, 18);
+  c.bezierCurveTo(10, 20, 6, 16, 5, 12);
+  c.closePath();
+  c.fill();
+  // Wing highlight
+  c.fillStyle = '#9ca3af';
+  c.beginPath();
+  c.moveTo(6, 2);
+  c.bezierCurveTo(18, -4, 42, -1, 45, 7);
+  c.bezierCurveTo(43, 12, 26, 10, 18, 13);
+  c.bezierCurveTo(10, 15, 7, 11, 6, 7);
+  c.closePath();
+  c.fill();
+  // Wing dark tips
+  c.fillStyle = '#374151';
+  c.beginPath();
+  c.moveTo(42, 4);
+  c.bezierCurveTo(50, 2, 54, 8, 52, 12);
+  c.bezierCurveTo(48, 16, 40, 13, 36, 10);
+  c.closePath();
+  c.fill();
+
+  // ── Body (white-grey) ──
+  c.fillStyle = '#f1f5f9';
+  c.beginPath();
+  c.ellipse(0, 12, 14, 20, 0, 0, Math.PI*2);
+  c.fill();
+  // Body shading
+  c.fillStyle = '#e2e8f0';
+  c.beginPath();
+  c.ellipse(3, 16, 8, 13, 0.2, 0, Math.PI*2);
+  c.fill();
+
+  // ── Neck & head (white) ──
+  c.fillStyle = '#f8fafc';
+  c.beginPath();
+  c.ellipse(0, -8, 10, 14, 0, 0, Math.PI*2);
+  c.fill();
+
+  // ── Head (white, rounded) ──
+  c.fillStyle = '#ffffff';
+  c.beginPath();
+  c.arc(2, -22, 13, 0, Math.PI*2);
+  c.fill();
+  // Subtle head shading
+  c.fillStyle = '#f0f4f8';
+  c.beginPath();
+  c.arc(4, -20, 8, 0, Math.PI*2);
+  c.fill();
+
+  // ── Eye ──
+  c.fillStyle = '#1a1a1a';
+  c.beginPath();
+  c.arc(7, -24, 3.5, 0, Math.PI*2);
+  c.fill();
+  // Eye ring (yellow)
+  c.strokeStyle = '#d97706';
+  c.lineWidth = 1.2;
+  c.beginPath();
+  c.arc(7, -24, 4.5, 0, Math.PI*2);
+  c.stroke();
+  // Eye shine
+  c.fillStyle = '#fff';
+  c.beginPath();
+  c.arc(8.2, -25.2, 1.2, 0, Math.PI*2);
+  c.fill();
+
+  // ── Beak (orange-yellow, matches photo) ──
+  c.fillStyle = '#f59e0b';
+  c.beginPath();
+  c.moveTo(10, -22);
+  c.bezierCurveTo(20, -23, 26, -20, 24, -17);
+  c.bezierCurveTo(22, -14, 14, -15, 10, -16);
+  c.closePath();
+  c.fill();
+  // Beak tip darker
+  c.fillStyle = '#d97706';
+  c.beginPath();
+  c.moveTo(22, -19);
+  c.bezierCurveTo(26, -19, 27, -17, 24, -16);
+  c.bezierCurveTo(21, -15, 20, -16, 22, -18);
+  c.closePath();
+  c.fill();
+  // Beak red spot (herring gull characteristic)
+  c.fillStyle = '#dc2626';
+  c.beginPath();
+  c.arc(21, -17, 2, 0, Math.PI*2);
+  c.fill();
+  // Beak line
+  c.strokeStyle = '#92400e';
+  c.lineWidth = 0.8;
+  c.beginPath();
+  c.moveTo(10, -19);
+  c.lineTo(24, -19);
+  c.stroke();
+
+  // ── Legs (pink) ──
+  c.strokeStyle = '#f9a8d4';
+  c.lineWidth = 2.5;
+  c.lineCap = 'round';
+  // Left leg
+  c.beginPath();
+  c.moveTo(-5, 30);
+  c.lineTo(-7, 42);
+  c.stroke();
+  // Left toes
+  c.beginPath();
+  c.moveTo(-7, 42); c.lineTo(-14, 46);
+  c.moveTo(-7, 42); c.lineTo(-7, 47);
+  c.moveTo(-7, 42); c.lineTo(-1, 46);
+  c.stroke();
+  // Right leg
+  c.beginPath();
+  c.moveTo(5, 30);
+  c.lineTo(7, 42);
+  c.stroke();
+  // Right toes
+  c.beginPath();
+  c.moveTo(7, 42); c.lineTo(0, 46);
+  c.moveTo(7, 42); c.lineTo(7, 47);
+  c.moveTo(7, 42); c.lineTo(14, 46);
+  c.stroke();
+
+  c.restore();
+}
+
+function drawSeagull(g) {
+  ctx.save();
+  const wobbleX = Math.sin(g.wobble) * 3;
+  const wobbleY = Math.cos(g.wobble * .7) * 2;
+
+  if (g.hit) {
+    ctx.globalAlpha = Math.max(0, 1 - g.hitAnim);
+    ctx.translate(g.x + wobbleX, g.y + wobbleY);
+    ctx.rotate(g.hitAnim * 5);
+    ctx.scale(1 + g.hitAnim * .5, 1 + g.hitAnim * .5);
+  } else if (g.stolen) {
+    ctx.globalAlpha = Math.max(0, 1 - g.stolenAnim);
+    ctx.translate(g.x, g.y - g.stolenAnim * 80);
+  } else {
+    ctx.translate(g.x + wobbleX, g.y + wobbleY);
+    // flip if going left
+    if (g.vx < 0) ctx.scale(-1, 1);
+  }
+
+  const s = g.size * 0.85;
+  drawSeagullSprite(ctx, s);
+  ctx.restore();
+
+  // tap ring hint
+  if (!g.hit && !g.stolen) {
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255,215,0,.35)';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([4,4]);
+    ctx.beginPath();
+    ctx.arc(g.x + Math.sin(g.wobble)*3, g.y + Math.cos(g.wobble*.7)*2, CFG.hitRadius, 0, Math.PI*2);
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+
+// ─────────────────────────────────────────────
+//  PARTICLES
+// ─────────────────────────────────────────────
+function spawnParticles(x, y, hit) {
+  const emojis = hit ? ['💥','⭐','✨','💫'] : ['😡','💢','🪶'];
+  for (let i = 0; i < 6; i++) {
+    const angle = (Math.PI*2/6)*i + Math.random()*.5;
+    const speed = 2 + Math.random()*3;
+    particles.push({
+      x, y,
+      vx: Math.cos(angle)*speed,
+      vy: Math.sin(angle)*speed - 2,
+      emoji: emojis[Math.floor(Math.random()*emojis.length)],
+      life: 1, decay: .025 + Math.random()*.015,
+      size: 18 + Math.random()*14,
+    });
+  }
+}
+
+function updateParticles(dt) {
+  particles.forEach(p => {
+    p.x += p.vx * dt * .06;
+    p.y += p.vy * dt * .06;
+    p.vy += .08 * dt * .06;
+    p.life -= p.decay * dt * .06 * 60;
+  });
+  particles = particles.filter(p => p.life > 0);
+}
+
+function drawParticles() {
+  particles.forEach(p => {
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, p.life);
+    ctx.font = `${p.size}px serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(p.emoji, p.x, p.y);
+    ctx.restore();
+  });
+}
+
+// ─────────────────────────────────────────────
+//  AUDIO (Web Audio API — no external files)
+// ─────────────────────────────────────────────
+let audioCtx = null;
+let bgGain = null;
+let bgNodes = [];
+
+function getAudio() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  return audioCtx;
+}
+
+// ── Background chill music (gentle looping chords) ──
+function startBgMusic() {
+  stopBgMusic();
+  const ac = getAudio();
+  bgGain = ac.createGain();
+  bgGain.gain.setValueAtTime(0.13, ac.currentTime);
+  bgGain.connect(ac.destination);
+
+  // Pentatonic seaside melody notes (Hz)
+  const melody = [261.63, 293.66, 329.63, 392.00, 440.00, 392.00, 349.23, 329.63];
+  const noteDur = 0.55;
+
+  function playMelodyLoop(startAt) {
+    melody.forEach((freq, i) => {
+      const osc = ac.createOscillator();
+      const env = ac.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = freq;
+      env.gain.setValueAtTime(0, startAt + i * noteDur);
+      env.gain.linearRampToValueAtTime(0.5, startAt + i * noteDur + 0.08);
+      env.gain.exponentialRampToValueAtTime(0.001, startAt + i * noteDur + noteDur * 0.9);
+      osc.connect(env);
+      env.connect(bgGain);
+      osc.start(startAt + i * noteDur);
+      osc.stop(startAt + i * noteDur + noteDur);
+      bgNodes.push(osc);
+    });
+
+    // Soft low pad chord underneath
+    [130.81, 164.81, 196.00].forEach(freq => {
+      const pad = ac.createOscillator();
+      const padEnv = ac.createGain();
+      pad.type = 'triangle';
+      pad.frequency.value = freq;
+      padEnv.gain.setValueAtTime(0.18, startAt);
+      padEnv.gain.linearRampToValueAtTime(0.18, startAt + melody.length * noteDur - 0.3);
+      padEnv.gain.linearRampToValueAtTime(0, startAt + melody.length * noteDur);
+      pad.connect(padEnv);
+      padEnv.connect(bgGain);
+      pad.start(startAt);
+      pad.stop(startAt + melody.length * noteDur);
+      bgNodes.push(pad);
+    });
+
+    // schedule next loop
+    const loopDur = melody.length * noteDur;
+    const timeoutMs = (startAt + loopDur - ac.currentTime - 0.05) * 1000;
+    setTimeout(() => {
+      if (state === 'playing' && bgGain) playMelodyLoop(ac.currentTime + 0.05);
+    }, Math.max(0, timeoutMs));
+  }
+
+  playMelodyLoop(ac.currentTime + 0.1);
+}
+
+function stopBgMusic() {
+  bgNodes.forEach(n => { try { n.stop(); } catch(e){} });
+  bgNodes = [];
+  if (bgGain) { bgGain.disconnect(); bgGain = null; }
+}
+
+// ── Lose life: descending "oh no" tone ──
+function playDeadSound() {
+  const ac = getAudio();
+  const notes = [440, 349.23, 261.63];
+  notes.forEach((freq, i) => {
+    const osc = ac.createOscillator();
+    const env = ac.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(freq, ac.currentTime + i * 0.13);
+    osc.frequency.exponentialRampToValueAtTime(freq * 0.7, ac.currentTime + i * 0.13 + 0.12);
+    env.gain.setValueAtTime(0.3, ac.currentTime + i * 0.13);
+    env.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + i * 0.13 + 0.18);
+    osc.connect(env);
+    env.connect(ac.destination);
+    osc.start(ac.currentTime + i * 0.13);
+    osc.stop(ac.currentTime + i * 0.13 + 0.2);
+  });
+}
+
+// ── Hit seagull: satisfying chirp pop ──
+function playHitSound() {
+  const ac = getAudio();
+  const osc = ac.createOscillator();
+  const env = ac.createGain();
+  osc.type = 'square';
+  osc.frequency.setValueAtTime(880, ac.currentTime);
+  osc.frequency.exponentialRampToValueAtTime(1760, ac.currentTime + 0.08);
+  env.gain.setValueAtTime(0.2, ac.currentTime);
+  env.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + 0.15);
+  osc.connect(env);
+  env.connect(ac.destination);
+  osc.start(ac.currentTime);
+  osc.stop(ac.currentTime + 0.15);
+}
+
+// ── Game over: sad trombone-ish ──
+function playGameOverSound() {
+  stopBgMusic();
+  const ac = getAudio();
+  const notes = [349.23, 311.13, 277.18, 233.08];
+  notes.forEach((freq, i) => {
+    const osc = ac.createOscillator();
+    const env = ac.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(freq, ac.currentTime + i * 0.22);
+    env.gain.setValueAtTime(0.35, ac.currentTime + i * 0.22);
+    env.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + i * 0.22 + 0.3);
+    osc.connect(env);
+    env.connect(ac.destination);
+    osc.start(ac.currentTime + i * 0.22);
+    osc.stop(ac.currentTime + i * 0.22 + 0.35);
+  });
+}
+
+
+function loseLife() {
+  lives--;
+  playDeadSound();
+  updateHUD();
+  if (lives <= 0) endGame();
+}
+
+function updateHUD() {
+  document.getElementById('scoreDisplay').textContent = score;
+  document.getElementById('waveDisplay').textContent  = wave;
+  const ld = document.getElementById('livesDisplay');
+  ld.innerHTML = '';
+  for (let i = 0; i < CFG.maxLives; i++) {
+    ld.innerHTML += i < lives ? '❤️' : '🖤';
+  }
+}
+
+function startGame() {
+  score = 0; lives = CFG.maxLives; wave = 1;
+  seagulls = []; particles = [];
+  spawnTimer = 0;
+  spawnInterval = CFG.baseSpawnInterval;
+  waveTimer = 0; gameTime = 0;
+  state = 'playing';
+  initClouds();
+  updateHUD();
+  document.getElementById('hud').classList.remove('hidden');
+  document.getElementById('startScreen').classList.add('hidden');
+  document.getElementById('gameOverScreen').classList.add('hidden');
+  lastTime = performance.now();
+  if (animId) cancelAnimationFrame(animId);
+  startBgMusic();
+  loop(lastTime);
+}
+
+function endGame() {
+  state = 'gameover';
+  playGameOverSound();
+  document.getElementById('hud').classList.add('hidden');
+  document.getElementById('finalScore').textContent = score;
+  const newRecord = score > highScore;
+  if (newRecord) {
+    highScore = score;
+    localStorage.setItem('as_hs', highScore);
+  }
+  document.getElementById('newRecordBadge').classList.toggle('hidden', !newRecord);
+  document.getElementById('goHsLabel').textContent = `Best: ${highScore}`;
+  document.getElementById('gameOverScreen').classList.remove('hidden');
+}
+
+// ─────────────────────────────────────────────
+//  INPUT
+// ─────────────────────────────────────────────
+function handleTap(cx, cy) {
+  if (state !== 'playing') return;
+  let hit = false;
+  for (let i = seagulls.length - 1; i >= 0; i--) {
+    const g = seagulls[i];
+    if (g.hit || g.stolen) continue;
+    const dx = g.x - cx, dy = g.y - cy;
+    if (Math.sqrt(dx*dx+dy*dy) < CFG.hitRadius) {
+      g.hit = true; g.hitAnim = 0;
+      score += CFG.tapScoreBase * wave;
+      updateHUD();
+      playHitSound();
+      spawnParticles(g.x, g.y, true);
+      showSplash(cx, cy, `+${CFG.tapScoreBase * wave}`);
+      hit = true;
+      break;
+    }
+  }
+  if (!hit) showSplash(cx, cy, '❌ Miss!');
+}
+
+canvas.addEventListener('click',      e => handleTap(e.clientX, e.clientY));
+canvas.addEventListener('touchstart', e => {
+  e.preventDefault();
+  Array.from(e.changedTouches).forEach(t => handleTap(t.clientX, t.clientY));
+}, { passive: false });
+
+document.getElementById('btnStart').addEventListener('click',  startGame);
+document.getElementById('btnReplay').addEventListener('click', startGame);
+
+// ─────────────────────────────────────────────
+//  TAP SPLASH
+// ─────────────────────────────────────────────
+function showSplash(x, y, text) {
+  const el = document.createElement('div');
+  el.className = 'splash';
+  el.textContent = text;
+  el.style.left = `${x - 40}px`;
+  el.style.top  = `${y - 20}px`;
+  el.style.color = text.includes('Miss') ? '#ff6b6b' : '#FFD700';
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 700);
+}
+
+// ─────────────────────────────────────────────
+//  MAIN LOOP
+// ─────────────────────────────────────────────
+function loop(ts) {
+  if (state !== 'playing') return;
+  const dt = Math.min(ts - lastTime, 50);
+  lastTime = ts;
+  gameTime += dt;
+
+  // wave progression
+  waveTimer += dt;
+  if (waveTimer >= CFG.waveTime) {
+    waveTimer = 0; wave++;
+    spawnInterval = Math.max(CFG.minSpawnInterval, CFG.baseSpawnInterval - (wave-1)*CFG.spawnDecreasePerWave);
+    updateHUD();
+  }
+
+  // also continuously tighten spawn interval over time
+  spawnInterval = Math.max(CFG.minSpawnInterval, CFG.baseSpawnInterval - (wave-1)*CFG.spawnDecreasePerWave - (gameTime/1000) * 8);
+
+  // spawn
+  spawnTimer += dt;
+  if (spawnTimer >= spawnInterval) {
+    spawnTimer = 0;
+    spawnSeagull();
+  }
+
+  updateClouds(dt);
+  updateSeagulls(dt);
+  updateParticles(dt);
+
+  // draw
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  drawBackground();
+  seagulls.forEach(drawSeagull);
+  drawParticles();
+
+  animId = requestAnimationFrame(loop);
+}
+
+// ─────────────────────────────────────────────
+//  IDLE ANIMATION (start / gameover screens)
+// ─────────────────────────────────────────────
+function idleLoop(ts) {
+  if (state === 'playing') return;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  if (!clouds.length) initClouds();
+  updateClouds(16);
+  drawBackground();
+  animId = requestAnimationFrame(idleLoop);
+}
+
+// init
+initClouds();
+updateHsLabels();
+idleLoop(0);
+
+function updateHsLabels() {
+  const hs = parseInt(localStorage.getItem('as_hs') || '0');
+  if (hs > 0) {
+    document.getElementById('startHsLabel').textContent = `🏆 Best Score: ${hs}`;
+  }
+}
+</script>
+</body>
+</html>
